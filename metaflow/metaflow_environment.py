@@ -223,8 +223,11 @@ class MetaflowEnvironment(object):
                 BASH_FLUSH_LOGS,
                 "mflog 'Setting up task environment.'",
                 self._get_install_dependencies_cmd(datastore_type),
-                "mkdir metaflow",
-                "cd metaflow",
+                # The image's working directory may already contain an entry named
+                # `metaflow`. Leave it alone and use a fresh directory instead.
+                "if mkdir metaflow 2>/dev/null; then MF_DIR=metaflow; "
+                "else MF_DIR=$(mktemp -d ./metaflow-XXXXXX); fi",
+                "cd $MF_DIR",
                 "mkdir .metaflow",  # mute local datastore creation log
                 "i=0; while [ $i -le 5 ]; do "
                 "mflog 'Downloading code package...'; "
