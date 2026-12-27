@@ -419,9 +419,9 @@ class TaskToDict:
 
             cols = [
                 self._parse_pandas_column(
-                    index_column.get_level_values(name).to_series()
+                    index_column.get_level_values(level).to_series()
                 )
-                for name in index_column.names
+                for level in range(index_column.nlevels)
             ]
             index_column = MultiIndex.from_arrays(cols, names=index_column.names)
         else:
@@ -429,6 +429,8 @@ class TaskToDict:
 
             index_column = Index(self._parse_pandas_column(index_column.to_series()))
 
+        # Column labels can repeat, so refer to the columns by position.
+        data.columns = range(len(headers))
         for col in data.columns:
             data[col] = self._parse_pandas_column(data[col])
 
