@@ -70,7 +70,10 @@ def dump(obj, input_path, private=None, max_value_size=None, include=None, file=
         prefetch_data_artifacts=kwargs.get("include"),
     )
     if task_id:
-        ds_list = [datastore_set.get_with_pathspec(input_path)]
+        ds = datastore_set.get_with_pathspec(input_path)
+        if ds is None:
+            raise CommandException("No task found for *%s*." % input_path)
+        ds_list = [ds]
     else:
         ds_list = list(datastore_set)  # get all tasks
 
