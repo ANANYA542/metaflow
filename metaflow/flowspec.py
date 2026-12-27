@@ -1111,6 +1111,18 @@ class FlowSpec(metaclass=FlowSpecMeta):
                 self._foreach_num_splits = None
                 self._validate_ubf_step(funcs[0])
             else:
+                if isinstance(foreach_iter, (set, frozenset, dict)):
+                    # Each task looks up its input by position, in its own process.
+                    # A set can have a different order there, and a dict is looked
+                    # up by key.
+                    msg = (
+                        "Foreach variable *self.{var}* in step *{step}* is a {type}, "
+                        "which can't be split reliably. Use a list instead, for "
+                        "example *sorted(self.{var})*.".format(
+                            step=step, var=foreach, type=type(foreach_iter).__name__
+                        )
+                    )
+                    raise InvalidNextException(msg)
                 try:
                     if INCLUDE_FOREACH_STACK:
                         self._foreach_values = []
