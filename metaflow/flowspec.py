@@ -1118,7 +1118,7 @@ class FlowSpec(metaclass=FlowSpecMeta):
                     msg = (
                         "Foreach variable *self.{var}* in step *{step}* is a {type}, "
                         "which can't be split reliably. Use a list instead, for "
-                        "example *sorted(self.{var})*.".format(
+                        "example *list(self.{var})*.".format(
                             step=step, var=foreach, type=type(foreach_iter).__name__
                         )
                     )
