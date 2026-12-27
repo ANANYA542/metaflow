@@ -57,6 +57,28 @@ def check_reserved_words(graph):
 
 @linter.ensure_fundamentals
 @linter.check
+def check_reserved_name_attribute(graph):
+    # `self.name` always holds the name of the flow, so any other value is
+    # silently lost when the next step reads it.
+    for node in graph:
+        if node.name_assignment_lineno is not None:
+            raise LintWarn(
+                "Step *%s* assigns *self.name*, which is reserved for the name of "
+                "the flow. Later steps would not see your value. Use another "
+                "attribute name." % node.name,
+                node.name_assignment_lineno,
+                node.source_file,
+            )
+    if graph.has_class_level_name:
+        raise LintWarn(
+            "Flow *%s* defines a parameter or class attribute *name*, which is "
+            "reserved for the name of the flow. Use another attribute name."
+            % graph.name
+        )
+
+
+@linter.ensure_fundamentals
+@linter.check
 def check_basic_steps(graph):
     if graph.start_step is None:
         annotated = [name for name, node in graph.nodes.items() if node.is_start_step]
