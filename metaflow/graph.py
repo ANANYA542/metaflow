@@ -154,6 +154,8 @@ class DAGNode(object):
         self.foreach_param = None
         self.num_parallel = 0
         self.parallel_foreach = False
+        # line of the first `self.name = ...` in the step, if any
+        self.name_assignment_lineno = None
         if func_ast is not None:
             self._parse(func_ast, lineno)
 
@@ -218,8 +220,32 @@ class DAGNode(object):
 
         return switch_cases if switch_cases else None
 
+    def _find_name_assignment(self, func_ast, lineno):
+        if not func_ast.args.args:
+            return
+        self_arg = func_ast.args.args[0].arg
+        linenos = []
+        pending = list(func_ast.body)
+        while pending:
+            node = pending.pop()
+            if isinstance(node, ast.ClassDef):
+                # `self` in a nested class is not the flow
+                continue
+            if (
+                isinstance(node, ast.Attribute)
+                and node.attr == "name"
+                and isinstance(node.ctx, ast.Store)
+                and isinstance(node.value, ast.Name)
+                and node.value.id == self_arg
+            ):
+                linenos.append(node.lineno)
+            pending.extend(ast.iter_child_nodes(node))
+        if linenos:
+            self.name_assignment_lineno = lineno + min(linenos) - 1
+
     def _parse(self, func_ast, lineno):
         self.num_args = len(func_ast.args.args)
+        self._find_name_assignment(func_ast, lineno)
         tail = func_ast.body[-1]
 
         # Note: type assignment for start/end steps is handled by
@@ -333,6 +359,9 @@ class DAGNode(object):
 class FlowGraph(object):
     def __init__(self, flow):
         self.name = flow.__name__
+        # FlowSpec.__init__ sets `name` on the instance, which hides any value
+        # defined on the class.
+        self.has_class_level_name = hasattr(flow, "name")
         self.nodes = self._create_nodes(flow)
         self.doc = deindent_docstring(flow.__doc__)
         # nodes sorted in topological order.
